@@ -37,7 +37,7 @@ class ListeningTest(models.Model):
 
     answers = models.TextField()
 
-    audio_file = models.FileField(upload_to='static/listening/audios/')
+    audio_file = models.FileField(upload_to='media/listening/audios/')
 
     duration = models.PositiveIntegerField(null=True, blank=True, editable=False)
     def save(self, *args, **kwargs):
@@ -63,7 +63,7 @@ class ListeningTest(models.Model):
 class ListeningTestImage(models.Model):
     test = models.ForeignKey(ListeningTest, on_delete=models.CASCADE, related_name='images')
     section = models.IntegerField(choices=[(1,'Section 1'),(2,'Section 2'),(3,'Section 3'),(4,'Section 4')])
-    image = models.ImageField(upload_to='static/listening/images/', validators=[validate_image_extension])
+    image = models.ImageField(upload_to='media/listening/images/', validators=[validate_image_extension])
     label = models.CharField(max_length=50)  # e.g. "map", "graph", "diagram"
 
 class ReadingTest(models.Model):
@@ -97,7 +97,7 @@ class ReadingTestImage(models.Model):
     )
     passage = models.IntegerField(choices=PassageNumber.choices)
     image = models.ImageField(
-        upload_to='static/reading/images/',
+        upload_to='media/reading/images/',
         validators=[validate_image_extension]
     )
     label = models.CharField(max_length=50)  # e.g. "map", "graph", "chart"
@@ -133,7 +133,7 @@ class WritingTask1Images(models.Model):
     )
 
     image = models.ImageField(
-        upload_to='static/writing/images/',
+        upload_to='media/writing/images/',
         validators=[validate_image_extension]
     )
     label = models.CharField(max_length=50)  # e.g. "map", "graph", "chart"

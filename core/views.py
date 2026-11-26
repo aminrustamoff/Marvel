@@ -23,6 +23,28 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.pagesizes import A4
 from reportlab.platypus.flowables import PageBreak
 
+from xml.sax.saxutils import escape
+
+def preserve_newlines(text):
+    if not text:
+        return ""
+
+    text = str(text)
+
+    # If your database contains literal Word-style marks like ^p
+    text = text.replace("^p", "\n")
+
+    # Normalize Windows/Mac/Linux newlines
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+
+    # Escape unsafe XML/HTML characters
+    text = escape(text)
+
+    # Convert new lines to ReportLab line breaks
+    text = text.replace("\n", "<br/>")
+
+    return text
+
 from .models import (
     ExamSession,
     ResultsTable,
@@ -185,6 +207,70 @@ def finish(request):
         request.session.pop('current_exam_id')
     return render(request, 'core/finish.html')
 
+def preview(request, section, pk):
+
+    if section == 'listening':
+        test = get_object_or_404(ListeningTest, pk=pk)
+    
+        images = {img.label: img.image.url for img in test.images.all()}
+
+        section1_html = convert(test.section_1 or '', images)
+        section2_html = convert(test.section_2 or '', images)
+        section3_html = convert(test.section_3 or '', images)
+        section4_html = convert(test.section_4 or '', images)
+
+        content = {
+                'test': test,
+                'section1_html': section1_html,
+                'section2_html': section2_html,
+                'section3_html': section3_html,
+                'section4_html': section4_html,
+            }
+        return render(request, 'core/pre-listening.html', content)
+
+    elif section == 'reading':
+        reading_test = get_object_or_404(ReadingTest, pk=pk)
+    
+        images = {img.label: img.image.url for img in reading_test.images.all()}
+
+        passage_1_html = convert(reading_test.passage_1 or '', images)
+        passage_2_html = convert(reading_test.passage_2 or '', images)
+        passage_3_html = convert(reading_test.passage_3 or '', images)
+        passage_1_test_html = convert(reading_test.passage_1_test or '', images)
+        passage_2_test_html = convert(reading_test.passage_2_test or '', images)
+        passage_3_test_html = convert(reading_test.passage_3_test or '', images)
+
+        content = {
+                'test': reading_test,
+                'passage_1_html' : passage_1_html,
+                'passage_2_html' : passage_2_html,
+                'passage_3_html' : passage_3_html,
+                'passage_1_test_html' : passage_1_test_html,
+                'passage_2_test_html' : passage_2_test_html,
+                'passage_3_test_html' : passage_3_test_html,
+            }
+        return render(request, 'core/pre-reading.html', content)
+
+    elif section == 'writing-task-1':
+        task_1 = get_object_or_404(WritingTask1, pk=pk)
+        images = {img.label: img.image.url for img in task_1.images.all()}
+
+        task_1_html = convert(task_1.question or '', images)
+
+        return render(request, 'core/pre-writing-1.html', {
+            'task_1_html': task_1_html,
+        })
+
+    elif section == 'writing-task-2':
+        task_2 = get_object_or_404(WritingTask2, pk=pk)
+        task_2_html = convert(task_2.question or '')
+
+        return render(request, 'core/pre-writing-2.html', {
+            'task_2_html': task_2_html,
+        })
+
+    else:
+        return HttpResponse("Invalid section", status=400)  
 
 class SubmitListeningAnswersView(APIView):
     def post(self, request):
@@ -363,10 +449,21 @@ def student_full_result(request, session_id):
     listening = ListeningResults.objects.filter(
         session=result
     ).first()
+    try:
+        listening_test = get_object_or_404(ListeningTest, id=int(listening.test_id))
+        listening_answers = prepare(listening_test.answers)
+
+    except:
+        listening_answers = []
 
     reading = ReadingResults.objects.filter(
         session=result
     ).first()
+    try:
+        reading_test = get_object_or_404(ReadingTest, id=int(reading.test_id))
+        reading_answers = prepare(reading_test.answers)
+    except:
+        reading_answers = []
 
     writing = WritingResults.objects.filter(
         session=result
@@ -375,7 +472,9 @@ def student_full_result(request, session_id):
     return render(request, 'core/student_full_result.html', {
         'result': result,
         'listening': listening,
+        'listening_answers': listening_answers,
         'reading': reading,
+        'reading_answers': reading_answers,
         'writing': writing,
     })
 
@@ -544,14 +643,11 @@ def download_session_pdf(request, session_id):
         # Writing
 
         if writing:
-
             writing_text = Paragraph(
                 f"""
-                <b>Task 1 Word Count:</b>
-                {writing.task1_word_count}
+                <b>Task 1 Word Count:</b> {writing.task1_word_count}
                 <br/>
-                <b>Task 2 Word Count:</b>
-                {writing.task2_word_count}
+                <b>Task 2 Word Count:</b> {writing.task2_word_count}
                 """,
                 styles['BodyText']
             )
@@ -559,13 +655,16 @@ def download_session_pdf(request, session_id):
             elements.append(writing_text)
             elements.append(Spacer(1, 10))
 
+            task1_text = preserve_newlines(writing.task1_text)
+            task2_text = preserve_newlines(writing.task2_text)
+
             task1 = Paragraph(
-                f"<b>Task 1:</b><br/>{writing.task1_text}",
+                f"<b>Task 1:</b><br/>{task1_text}",
                 styles['BodyText']
             )
 
             task2 = Paragraph(
-                f"<b>Task 2:</b><br/>{writing.task2_text}",
+                f"<b>Task 2:</b><br/>{task2_text}",
                 styles['BodyText']
             )
 
