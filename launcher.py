@@ -7,6 +7,7 @@ import webbrowser
 import os
 import signal
 import ctypes
+from pathlib import Path
 
 
 # =========================
@@ -69,8 +70,13 @@ def start_server():
     ip = get_local_ip()
 
     try:
+        venv_python = Path(DJANGO_PROJECT_PATH) / "venv1" / "Scripts" / "python.exe"
+    
+        # Use the venv's python.exe directly if it exists, otherwise fallback to global python
+        python_exec = str(venv_python) if venv_python.is_file() else "python"
+            
         command = [
-            "python",
+            python_exec,
             "manage.py",
             "runserver",
             f"0.0.0.0:{DJANGO_PORT}"

@@ -74,10 +74,10 @@ def main(request):
 
         first_time = False
         
-        l_ids = list(ListeningTest.objects.filter(is_active=True).values_list('id', flat=True))
-        r_ids = list(ReadingTest.objects.filter(is_active=True).values_list('id', flat=True))
-        w1_ids = list(WritingTask1.objects.filter(is_active=True).values_list('id', flat=True))
-        w2_ids = list(WritingTask2.objects.filter(is_active=True).values_list('id', flat=True))
+        l_ids = ListeningTest.objects.filter(is_active=True).values_list('id', flat=True)
+        r_ids = ReadingTest.objects.filter(is_active=True).values_list('id', flat=True)
+        w1_ids = WritingTask1.objects.filter(is_active=True).values_list('id', flat=True)
+        w2_ids = WritingTask2.objects.filter(is_active=True).values_list('id', flat=True)
 
         listening_id_random = random.choice(l_ids) if l_ids else None
         reading_id_random = random.choice(r_ids) if r_ids else None
